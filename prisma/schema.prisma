@@ -1,0 +1,68 @@
+// Prisma schema for MongoDB – Logs, Notifications, Metrics
+// Uses DB_URI from .env (same as your existing Mongoose connection)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DB_URI")
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+model Log {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  level     LogLevel
+  method    String
+  path      String
+  status    Int
+  duration  Int      // milliseconds
+  timestamp DateTime
+  ip        String
+  userId    String?
+  metadata  Json?    // error stacks, etc.
+
+  @@index([timestamp(sort: Desc)])
+  @@index([level, status])
+  @@index([path])
+}
+
+enum NotificationType {
+  SYSTEM
+  SECURITY
+  JOB
+}
+
+enum NotificationSeverity {
+  LOW
+  HIGH
+}
+
+model Notification {
+  id        String             @id @default(auto()) @map("_id") @db.ObjectId
+  type      NotificationType
+  message   String
+  severity  NotificationSeverity
+  isRead    Boolean            @default(false)
+  createdAt DateTime           @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([isRead])
+}
+
+model Metric {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  value     Float
+  timestamp DateTime
+
+  @@index([name, timestamp(sort: Desc)])
+}
+
+// Affiliate tracking (RedTrack-style) uses Mongoose – see models/affiliateClick.ts and models/affiliateConversion.ts
